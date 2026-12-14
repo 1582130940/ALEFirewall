@@ -1,0 +1,18 @@
+<Project>
+
+  <!--
+    Compiles the ALEFirewall.Core sources directly into the executable instead of
+    producing a companion DLL. Keep this list in sync when adding files under
+    src/ALEFirewall.Core.
+  -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" LinkBase="Core" />
+    <Compile Include="$(MSBuildThisFileDirectory)Broker\*.cs" LinkBase="Core\Broker" />
+    <Compile Include="$(MSBuildThisFileDirectory)Compatibility\*.cs" LinkBase="Core\Compatibility" />
+    <Compile Include="$(MSBuildThisFileDirectory)Diagnostics\*.cs" LinkBase="Core\Diagnostics" />
+    <Compile Include="$(MSBuildThisFileDirectory)Presets\*.cs" LinkBase="Core\Presets" />
+    <Compile Include="$(MSBuildThisFileDirectory)Shell\*.cs" LinkBase="Core\Shell" />
+    <Compile Include="$(MSBuildThisFileDirectory)Wfp\*.cs" LinkBase="Core\Wfp" />
+  </ItemGroup>
+
+</Project>

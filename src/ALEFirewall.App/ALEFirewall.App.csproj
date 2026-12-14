@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    WPF on .NET Framework 4.8, which ships with Windows 10 (1903+) and Windows 11,
+    so the exe needs no runtime installed. ALEFirewall.Core is compiled in directly
+    (Core.Sources.props), leaving one self-contained file.
+  -->
+  <PropertyGroup>
+    <!--
+      Console subsystem so cmd and PowerShell wait for the process and print its
+      output in order. When launched without arguments the console window that
+      Windows allocates is hidden and detached immediately (see Program.cs).
+    -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>ALEFirewall.App</RootNamespace>
+    <AssemblyName>ALEFirewall</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\ALEFirewall.ico</ApplicationIcon>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Deterministic>true</Deterministic>
+
+    <!--
+      One exe serves both the window and the command line; Program.cs supplies
+      Main explicitly because WPF's XAML compiler otherwise emits its own.
+    -->
+    <StartupObject>ALEFirewall.App.Program</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Import Project="..\ALEFirewall.Core\Core.Sources.props" />
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\CHANGELOG.md" LogicalName="ALEFirewall.Changelog.md" />
+    <EmbeddedResource Include="..\..\assets\author-avatar.jpg" LogicalName="ALEFirewall.AuthorAvatar.jpg" />
+    <EmbeddedResource Include="..\..\assets\appblock-avatar.jpg" LogicalName="ALEFirewall.AppBlockAvatar.jpg" />
+    <EmbeddedResource Include="..\..\assets\reward-qr.jpg" LogicalName="ALEFirewall.RewardQr.jpg" />
+  </ItemGroup>
+
+</Project>

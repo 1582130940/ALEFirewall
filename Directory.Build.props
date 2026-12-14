@@ -1,0 +1,47 @@
+<Project>
+
+  <!--
+    One version, three representations, from the same two inputs:
+
+      Version   1.0.0              (semantic part, edited by hand)
+      GitCommit 0123456789ab       (12-char commit, supplied by build.ps1)
+
+    Product version  ->  1.0.0-0123456789ab   (free-form string)
+    Informational    ->  same string, shown in the UI and by the CLI
+    File version     ->  1.0.0.0              (numeric, Windows requirement)
+
+    Windows stores the file version as four 16-bit integers, so a commit hash
+    cannot live there. The Product version string carries the full identity.
+  -->
+  <PropertyGroup>
+    <Version>1.0.1</Version>
+
+    <GitCommit Condition="'$(GitCommit)' == ''">000000000000</GitCommit>
+
+    <!-- Outside a git repo the commit is a placeholder; advertise that as "dev". -->
+    <CommitLabel Condition="'$(GitCommit)' == '000000000000'">dev</CommitLabel>
+    <CommitLabel Condition="'$(CommitLabel)' == ''">$(GitCommit)</CommitLabel>
+
+    <VersionSuffix>$(CommitLabel)</VersionSuffix>
+    <InformationalVersion>$(Version)-$(VersionSuffix)</InformationalVersion>
+    <ProductVersion>$(Version)-$(VersionSuffix)</ProductVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <!-- Numeric counterpart for the PE header. -->
+    <FileVersion>$(Version).0</FileVersion>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+
+    <Company>Albert Xu</Company>
+    <Product>ALE Firewall</Product>
+    <Authors>Albert Xu</Authors>
+    <Copyright>Copyright (c) 2026 Albert Xu. All rights reserved.</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryType>git</RepositoryType>
+
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+</Project>
