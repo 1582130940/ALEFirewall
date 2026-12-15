@@ -7,6 +7,8 @@ public static class FilterSources
 {
     public const string AleFirewall = "ALE Firewall";
     public const string AppBlock = "AppBlock";
+    public const string WindowsServiceHardening = "Windows 服务强化";
+    public const string WindowsFirewall = "Windows 防火墙";
     public const string Unknown = "未知来源";
 }
 
@@ -19,6 +21,11 @@ public static class FilterSources
 /// never recreated or rewritten by this tool.
 /// </param>
 /// <param name="IsOwn">True when this tool created the filter in its own sublayer.</param>
+/// <param name="IsSystem">
+/// True for rules managed by Windows itself (for example service-hardening
+/// rules) or by another program as a transient filter. They are shown for
+/// information only and cannot be edited or removed from this tool.
+/// </param>
 public sealed record FilterRecord(
     string Path,
     string? RuleName,
@@ -29,7 +36,8 @@ public sealed record FilterRecord(
     ulong FilterId,
     string Source,
     bool IsExternal = false,
-    bool IsOwn = false);
+    bool IsOwn = false,
+    bool IsSystem = false);
 
 /// <summary>A layer on which installing the filter failed.</summary>
 public sealed record LayerFailure(NetworkLayer Layer, string Message);

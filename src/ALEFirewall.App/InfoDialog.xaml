@@ -22,7 +22,7 @@
                 BorderThickness="0,0,0,1">
             <StackPanel>
                 <TextBlock x:Name="TitleText" FontSize="15" FontWeight="SemiBold"
-                           Foreground="{StaticResource TextPrimary}" />
+                           Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap" />
                 <TextBlock x:Name="SubtitleText" Style="{StaticResource TextCaption}" Margin="0,3,0,0"
                            TextWrapping="Wrap" />
             </StackPanel>

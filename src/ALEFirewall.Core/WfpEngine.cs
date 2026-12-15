@@ -279,12 +279,12 @@ public sealed class WfpEngine : IDisposable
 
         if (key == WfpConstants.SublayerKeyMpssvcWsh)
         {
-            return "Windows 服务强化";
+            return FilterSources.WindowsServiceHardening;
         }
 
         if (key == WfpConstants.SublayerKeyMpssvcWf)
         {
-            return "Windows 防火墙";
+            return FilterSources.WindowsFirewall;
         }
 
         if (_sublayerNames.TryGetValue(key, out var cached))
@@ -353,9 +353,11 @@ public sealed class WfpEngine : IDisposable
 
         // Also catch rules created with a different key derivation (or odd casing):
         // look the path up by its display name and delete whatever is left.
+        // Windows-managed and transient rules are read-only and never removed.
         foreach (var filter in GetFilters())
         {
-            if (string.Equals(filter.Path, fullPath, StringComparison.OrdinalIgnoreCase)
+            if (!filter.IsSystem
+                && string.Equals(filter.Path, fullPath, StringComparison.OrdinalIgnoreCase)
                 && TryDeleteFilter(filter.FilterKey))
             {
                 removed++;
@@ -489,7 +491,10 @@ public sealed class WfpEngine : IDisposable
         return filters
             .GroupBy(f => f.Path, StringComparer.OrdinalIgnoreCase)
             .Select(g => BlockedApp.FromFilters(g.Key, g.ToList()))
-            .OrderBy(a => a.FileName, StringComparer.OrdinalIgnoreCase)
+            // Persistent rules first, then other removable rules, then
+            // read-only system rules at the bottom.
+            .OrderBy(a => a.IsSystem ? 2 : a.AllPersistent ? 0 : 1)
+            .ThenBy(a => a.FileName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(a => a.Path, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
@@ -629,6 +634,11 @@ public sealed class WfpEngine : IDisposable
                             source = GetSublayerName(filter.SubLayerKey);
                         }
 
+                        var isSystem = !isOwn
+                                       && (!isPersistent
+                                           || filter.SubLayerKey == WfpConstants.SublayerKeyMpssvcWsh
+                                           || filter.SubLayerKey == WfpConstants.SublayerKeyMpssvcWf);
+
                         results.Add(new FilterRecord(
                             path,
                             ruleName,
@@ -639,7 +649,8 @@ public sealed class WfpEngine : IDisposable
                             filter.FilterId,
                             Source: source,
                             IsExternal: !inOwnSublayer,
-                            IsOwn: isOwn));
+                            IsOwn: isOwn,
+                            IsSystem: isSystem));
                     }
                 }
                 finally

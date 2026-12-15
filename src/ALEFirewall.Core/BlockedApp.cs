@@ -25,6 +25,8 @@ public sealed class BlockedApp
         Sources = sources;
         SourceText = string.Join("、", sources);
         CanRename = filters.Any(f => f.IsOwn);
+        CanRemove = filters.Any(f => !f.IsSystem);
+        IsSystem = filters.All(f => f.IsSystem);
 
         CoveredLayers = filters
             .Select(f => f.Layer)
@@ -71,6 +73,12 @@ public sealed class BlockedApp
 
     /// <summary>True only when this tool owns at least one filter for the path.</summary>
     public bool CanRename { get; }
+
+    /// <summary>True when at least one filter for the path can be removed.</summary>
+    public bool CanRemove { get; }
+
+    /// <summary>True when every filter for the path is managed by Windows or another program as a transient rule.</summary>
+    public bool IsSystem { get; }
 
 
     public static BlockedApp FromFilters(string path, IReadOnlyList<FilterRecord> filters) =>

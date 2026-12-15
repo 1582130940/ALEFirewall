@@ -347,8 +347,11 @@ namespace ALEFirewall.App
                 if (rawPaths.Length == 1 && Is(rawPaths[0], "--all", "-a", "all"))
                 {
                     var all = engine.GetFilters();
-                    var removed = all.Count(f => engine.DeleteFilter(f.FilterKey));
-                    Console.WriteLine("已删除 " + removed + " 条过滤器（共找到 " + all.Count + " 条）。");
+                    var removable = all.Where(f => !f.IsSystem).ToList();
+                    var system = all.Count - removable.Count;
+                    var removed = removable.Count(f => engine.DeleteFilter(f.FilterKey));
+                    Console.WriteLine("已删除 " + removed + " 条过滤器（共找到 " + all.Count + " 条"
+                                      + (system > 0 ? "，跳过 " + system + " 条系统只读规则" : string.Empty) + "）。");
                     return Ok;
                 }
 
@@ -371,7 +374,11 @@ namespace ALEFirewall.App
 
                     if (removed == 0)
                     {
-                        Console.WriteLine("  未找到对应的阻断规则。");
+                        var hasSystem = engine.GetFilters().Any(f => f.IsSystem
+                            && string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase));
+                        Console.WriteLine(hasSystem
+                            ? "  系统创建的规则仅作展示，无法解除。"
+                            : "  未找到对应的阻断规则。");
                         notFound++;
                     }
                     else
@@ -417,7 +424,8 @@ namespace ALEFirewall.App
                     Console.WriteLine("      覆盖：" + state
                                       + " | 动作：" + (app.AllBlock ? "BLOCK" : "混合")
                                       + " | 持久化：" + (app.AllPersistent ? "是" : "否")
-                                      + " | 来源：" + app.SourceText);
+                                      + " | 来源：" + app.SourceText
+                                      + (app.IsSystem ? " | 只读：是" : string.Empty));
                 }
 
                 return Ok;
@@ -452,7 +460,7 @@ namespace ALEFirewall.App
             {
                 if (!engine.RenameRule(path, newName))
                 {
-                    Console.Error.WriteLine("未找到对应的阻断规则，或该规则由其他程序创建，无法重命名。");
+                    Console.Error.WriteLine("未找到对应的阻断规则，或该规则由系统/其他程序创建，无法重命名。");
                     return Failure;
                 }
             }
@@ -558,12 +566,14 @@ namespace ALEFirewall.App
                 var persistent = apps.Sum(a => a.Filters.Count(f => f.IsPersistent));
                 var complete = apps.Count(a => a.FullyCovered && a.AllBlock);
                 var missing = apps.Count(a => !a.FileExists);
+                var systemApps = apps.Count(a => a.IsSystem);
 
                 Console.WriteLine("已阻断程序：" + apps.Count + " 个");
                 Console.WriteLine("过滤器：" + filters + " 条（持久化 " + persistent + " 条）");
                 Console.WriteLine("完整覆盖：" + complete + " 个");
                 Console.WriteLine("部分覆盖：" + (apps.Count - complete) + " 个");
                 Console.WriteLine("文件缺失：" + missing + " 个");
+                Console.WriteLine("系统规则：" + systemApps + " 个程序（只读展示）");
                 var bySource = apps
                     .SelectMany(a => a.Filters)
                     .GroupBy(f => f.Source)
@@ -593,7 +603,8 @@ namespace ALEFirewall.App
                 {
                     Console.WriteLine("  id=" + f.FilterId + " layer=" + f.Layer.Name
                                       + " persistent=" + (f.IsPersistent ? "是" : "否")
-                                      + " block=" + (f.IsBlock ? "是" : "否"));
+                                      + " block=" + (f.IsBlock ? "是" : "否")
+                                      + " readonly=" + (f.IsSystem ? "是" : "否"));
 
                     var name = string.IsNullOrWhiteSpace(f.RuleName) ? "（未命名）" : f.RuleName;
                     Console.WriteLine("      name=" + name + "  source=" + f.Source

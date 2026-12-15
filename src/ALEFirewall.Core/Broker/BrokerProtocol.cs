@@ -65,6 +65,18 @@ namespace ALEFirewall.Core.Broker
 
         [DataMember(Name = "canRename", Order = 9, EmitDefaultValue = false)]
         public bool CanRename { get; set; }
+
+        [DataMember(Name = "canRemove", Order = 10, EmitDefaultValue = false)]
+        public bool CanRemove { get; set; }
+
+        [DataMember(Name = "system", Order = 11, EmitDefaultValue = false)]
+        public bool System { get; set; }
+
+        [DataMember(Name = "filters", Order = 12)]
+        public int Filters { get; set; }
+
+        [DataMember(Name = "persistentFilters", Order = 13)]
+        public int PersistentFilters { get; set; }
     }
 
     [DataContract]

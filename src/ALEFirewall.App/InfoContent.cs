@@ -37,7 +37,7 @@ namespace ALEFirewall.App
                     "支持拖入可执行文件与快捷方式，规则名称可自定义",
                     "支持按可编辑清单扫描本机磁盘并批量阻断",
                     "状态栏显示设备名称、主 IPv4 地址、防火墙与系统代理状态",
-                    "读取 WFP ALE 层的全部持久化阻断规则并标注来源",
+                    "读取 WFP ALE 层的全部阻断规则并标注来源，系统规则只读展示",
                     "提供状态自检，辅助排查环境问题",
                 })
                 .AddHeading("作者")
@@ -82,6 +82,36 @@ namespace ALEFirewall.App
             dialog.ShowDialog();
         }
 
+        public static void ShowRuleDetails(Window owner, AppRow row)
+        {
+            var dialog = InfoDialog.Create("规则详情", row.DisplayName)
+                .Size(620, 560)
+                .AddSection("基本信息", new[]
+                {
+                    "规则名称：" + (row.HasRuleName ? row.RuleName : "（未设置）"),
+                    "程序：" + row.FileName,
+                    "完整路径：" + row.Path,
+                    "状态：" + row.StatusText,
+                    "覆盖层数：" + row.CoverageText,
+                    "持久化：" + row.PersistenceText,
+                    "过滤器数量：" + row.FilterCount + " 条（持久化 " + row.PersistentFilterCount + " 条）",
+                    "来源：" + row.Source,
+                    "可重命名：" + (row.CanRename ? "是" : "否") + "；可解除：" + (row.CanRemove ? "是" : "否"),
+                });
+
+            if (row.IsSystem)
+            {
+                dialog.AddSection("只读规则", new[]
+                {
+                    "该规则由 Windows 系统或非持久化会话创建，仅作展示，",
+                    "本工具不会修改或解除它；系统会在需要时自动维护。",
+                });
+            }
+
+            dialog.Owner = owner;
+            dialog.ShowDialog();
+        }
+
         public static void ShowDonate(Window owner)
         {
             var dialog = InfoDialog.Create("赞赏作者", "请作者喝杯咖啡").Size(420, 620);
@@ -107,7 +137,7 @@ namespace ALEFirewall.App
         public static void ShowChangelog(Window owner)
         {
             var text = EmbeddedText.Read("ALEFirewall.Changelog.md") ?? "（未找到更新日志）";
-            var dialog = InfoDialog.Create("更新日志", null).Size(680, 620);
+            var dialog = InfoDialog.Create("更新日志", null).Size(560, 620);
 
             var body = new StackPanel();
             var primary = (Brush)Application.Current.Resources["TextPrimary"];
@@ -305,6 +335,7 @@ namespace ALEFirewall.App
                 Text = StripMarkdown(text),
                 FontSize = size,
                 FontWeight = FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, top, 0, bottom),
                 Foreground = (Brush)Application.Current.Resources["TextPrimary"],
             };

@@ -34,6 +34,7 @@
                             AutomationProperties.AutomationId="RemoveButton" />
                     <Button x:Name="RefreshButton" Content="刷新" Style="{StaticResource Btn}"
                             Margin="8,0,0,0" MinWidth="64" Click="OnRefreshClick"
+                            ToolTip="刷新规则列表与系统状态"
                             AutomationProperties.AutomationId="RefreshButton" />
                 </StackPanel>
 
@@ -146,13 +147,13 @@
                         BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1">
                     <Grid Margin="10,0,16,0" Height="28">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="170" />
-                            <ColumnDefinition Width="170" />
-                            <ColumnDefinition Width="88" />
-                            <ColumnDefinition Width="72" />
-                            <ColumnDefinition Width="56" />
+                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="84" />
+                            <ColumnDefinition Width="70" />
+                            <ColumnDefinition Width="54" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="100" />
+                            <ColumnDefinition Width="118" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="规则名称" Style="{StaticResource TextSection}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="程序" Style="{StaticResource TextSection}" VerticalAlignment="Center" />
@@ -179,6 +180,8 @@
                          AutomationProperties.AutomationId="AppList">
                     <ListBox.ContextMenu>
                         <ContextMenu x:Name="RowMenu">
+                            <MenuItem x:Name="DetailsItem" Header="查看详情…" Click="OnDetailsClick" />
+                            <Separator />
                             <MenuItem x:Name="RenameItem" Header="重命名规则…" Click="OnRenameClick" />
                             <Separator />
                             <MenuItem x:Name="OpenLocationItem" Header="打开文件位置" Click="OnOpenLocationClick" />
@@ -224,29 +227,29 @@
                         <DataTemplate>
                             <Grid Margin="10,3,0,3">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="170" />
-                                    <ColumnDefinition Width="170" />
-                                    <ColumnDefinition Width="88" />
-                                    <ColumnDefinition Width="72" />
-                                    <ColumnDefinition Width="56" />
+                                    <ColumnDefinition Width="190" />
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="84" />
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="54" />
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="118" />
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="12"
-                                               Foreground="{StaticResource TextPrimary}"
-                                               TextTrimming="CharacterEllipsis" />
+                                               Foreground="{Binding PrimaryForeground}"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
                                     <TextBlock Text="{Binding NameHint}" FontSize="11"
-                                               Foreground="{StaticResource TextSecondary}"
+                                               Foreground="{Binding SecondaryForeground}"
                                                Visibility="{Binding NameHintVisibility}"
                                                TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding FileName}" FontSize="12"
-                                               Foreground="{StaticResource TextPrimary}"
-                                               TextTrimming="CharacterEllipsis" />
+                                               Foreground="{Binding PrimaryForeground}"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding FileName}" />
                                     <TextBlock Text="文件已不存在" FontSize="11"
                                                Foreground="{StaticResource WarnForeground}"
                                                Visibility="{Binding MissingVisibility}" />
@@ -259,16 +262,16 @@
                                 </Border>
 
                                 <TextBlock Grid.Column="3" Text="{Binding CoverageText}" FontSize="12"
-                                           Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                                           Foreground="{Binding SecondaryForeground}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="4" Text="{Binding PersistenceText}" FontSize="12"
-                                           Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                                           Foreground="{Binding SecondaryForeground}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="5" Text="{Binding Path}" FontSize="11"
-                                           Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"
+                                           Foreground="{Binding SecondaryForeground}" VerticalAlignment="Center"
                                            Margin="0,0,16,0" TextTrimming="CharacterEllipsis"
                                            ToolTip="{Binding Path}" />
-                                <TextBlock Grid.Column="6" Text="{Binding Source}" FontSize="11"
-                                           Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Source}" />
+                                <TextBlock Grid.Column="6" Text="{Binding SourceDisplay}" FontSize="11"
+                                           Foreground="{Binding SecondaryForeground}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding SourceDisplay}" />
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -326,9 +329,6 @@
                               ToolTip="开启 / 关闭系统代理" />
                     <TextBlock x:Name="ProxyText" Text="—" Style="{StaticResource TextCaption}"
                                Margin="4,0,0,0" MinWidth="150" VerticalAlignment="Center" />
-                    <Button Content="刷新状态" Style="{StaticResource Btn}" Padding="10,2" MinWidth="76"
-                            MinHeight="24" Margin="12,0,0,0" Click="OnRefreshStatusClick"
-                            AutomationProperties.AutomationId="RefreshStatusButton" />
                 </StackPanel>
             </Grid>
         </Border>

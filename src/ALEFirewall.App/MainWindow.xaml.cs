@@ -124,9 +124,23 @@ namespace ALEFirewall.App
             }
         }
 
-        private void RefreshAll()
+        private async Task RefreshAllAsync()
         {
-            _ = SendAsync(new BrokerRequest { Command = BrokerCommands.Hello }, "正在读取规则…");
+            if (_busy)
+            {
+                return;
+            }
+
+            if (_client == null || !_client.IsConnected)
+            {
+                await ConnectAsync();
+            }
+            else
+            {
+                await SendAsync(new BrokerRequest { Command = BrokerCommands.Hello }, "正在刷新…");
+            }
+
+            await RefreshStatusAsync();
         }
 
         /// <summary>Sends a request to the elevated worker and mirrors the reply.</summary>
@@ -233,13 +247,14 @@ namespace ALEFirewall.App
                 }
             }
 
-            var filters = response.Apps.Sum(a => a.CoveredLayers);
+            var filters = response.Apps.Sum(a => a.Filters);
+            var persistent = response.Apps.Sum(a => a.PersistentFilters);
             SummaryText.Text = _rows.Count == 0
                 ? "当前没有已阻断的程序"
-                : "共 " + _rows.Count + " 个程序被阻断 · " + filters + " 条持久化过滤器";
+                : "共 " + _rows.Count + " 个程序被阻断 · " + filters + " 条过滤器"
+                  + (persistent == filters ? "（全部持久化）" : "（持久化 " + persistent + " 条）");
 
             EmptyState.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            _ = RefreshStatusAsync();
             UpdateButtons();
         }
 
@@ -340,19 +355,8 @@ namespace ALEFirewall.App
 
         private void OnRemoveContextClick(object sender, RoutedEventArgs e) => RemoveRows(SelectedRows());
 
-        private void OnRefreshClick(object sender, RoutedEventArgs e)
-        {
-            if (_client == null || !_client.IsConnected)
-            {
-                _ = ConnectAsync();
-                return;
-            }
-
-            RefreshAll();
-        }
-
-        private async void OnRefreshStatusClick(object sender, RoutedEventArgs e) =>
-            await RefreshStatusAsync();
+        private async void OnRefreshClick(object sender, RoutedEventArgs e) =>
+            await RefreshAllAsync();
 
         private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateButtons();
 
@@ -419,12 +423,14 @@ namespace ALEFirewall.App
 
         private void UpdateButtons()
         {
-            var hasSelection = AppList.SelectedItems.Count > 0;
+            var selected = AppList.SelectedItems.Cast<AppRow>().ToList();
+            var hasSelection = selected.Count > 0;
+            var canRemove = selected.Any(r => r.CanRemove);
             var hasRules = _rows.Count > 0;
 
             AddButton.IsEnabled = !_busy;
             RefreshButton.IsEnabled = !_busy;
-            RemoveButton.IsEnabled = !_busy && hasSelection;
+            RemoveButton.IsEnabled = !_busy && canRemove;
             ScanAdobeButton.IsEnabled = !_busy && _scanCancellation == null;
             ScanRulesButton.IsEnabled = !_busy && _scanCancellation == null;
             DiagnosticsButton.IsEnabled = !_busy;
@@ -432,12 +438,13 @@ namespace ALEFirewall.App
             ChangelogButton.IsEnabled = !_busy;
             DonateButton.IsEnabled = !_busy;
 
-            var single = AppList.SelectedItems.Count == 1 ? AppList.SelectedItems[0] as AppRow : null;
+            var single = selected.Count == 1 ? selected[0] : null;
+            DetailsItem.IsEnabled = !_busy && hasSelection;
             RenameItem.IsEnabled = !_busy && single != null && single.CanRename;
             OpenLocationItem.IsEnabled = !_busy && hasSelection;
             CopyPathItem.IsEnabled = !_busy && hasSelection;
             SelectAllItem.IsEnabled = !_busy && hasRules;
-            UnblockItem.IsEnabled = !_busy && hasSelection;
+            UnblockItem.IsEnabled = !_busy && canRemove;
             PurgeButton.IsEnabled = !_busy && hasRules;
 
             FirewallToggle.IsEnabled = !_busy;
@@ -528,9 +535,22 @@ namespace ALEFirewall.App
                 return;
             }
 
-            var message = rows.Count == 1
-                ? "解除「" + rows[0].DisplayName + "」的阻断？\n\n" + rows[0].Path + "\n\n解除后它将恢复联网能力。"
-                : "解除选中的 " + rows.Count + " 个规则？解除后它们将恢复联网能力。";
+            var removable = rows.Where(r => r.CanRemove).ToList();
+            var skipped = rows.Count - removable.Count;
+            if (removable.Count == 0)
+            {
+                ShowNotice("系统创建的规则仅作展示，无法解除。", false);
+                return;
+            }
+
+            var message = removable.Count == 1
+                ? "解除「" + removable[0].DisplayName + "」的阻断？\n\n" + removable[0].Path + "\n\n解除后它将恢复联网能力。"
+                : "解除选中的 " + removable.Count + " 个规则？解除后它们将恢复联网能力。";
+
+            if (skipped > 0)
+            {
+                message += "\n\n另有 " + skipped + " 条系统规则仅作展示，不会解除。";
+            }
 
             if (!ConfirmDialog.Ask(this, "解除阻断", message, "解除"))
             {
@@ -541,7 +561,7 @@ namespace ALEFirewall.App
                 new BrokerRequest
                 {
                     Command = BrokerCommands.Remove,
-                    Targets = rows.Select(r => new TargetDto { Path = r.Path }).ToArray(),
+                    Targets = removable.Select(r => new TargetDto { Path = r.Path }).ToArray(),
                 },
                 "正在解除阻断…");
 
@@ -561,7 +581,9 @@ namespace ALEFirewall.App
 
             if (!row.CanRename)
             {
-                ShowNotice("该规则由其他程序创建，无法重命名，仅支持查看或解除。", false);
+                ShowNotice(row.IsSystem
+                    ? "系统创建的规则仅作展示，无法重命名或解除。"
+                    : "该规则由其他程序创建，无法重命名，仅支持查看或解除。", false);
                 return;
             }
 
@@ -610,6 +632,15 @@ namespace ALEFirewall.App
             }
 
             await SendAsync(new BrokerRequest { Command = BrokerCommands.Purge }, "正在清理规则…");
+        }
+
+        private void OnDetailsClick(object sender, RoutedEventArgs e)
+        {
+            var row = SelectedRows().FirstOrDefault();
+            if (row != null)
+            {
+                InfoContent.ShowRuleDetails(this, row);
+            }
         }
 
         private void OnOpenLocationClick(object sender, RoutedEventArgs e)

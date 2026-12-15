@@ -11,6 +11,12 @@ namespace ALEFirewall.App
         private static readonly Brush BlockedForeground = Freeze(Color.FromRgb(0x2E, 0x7D, 0x32));
         private static readonly Brush PartialBackground = Freeze(Color.FromRgb(0xFB, 0xF0, 0xDC));
         private static readonly Brush PartialForeground = Freeze(Color.FromRgb(0xB2, 0x6A, 0x00));
+        private static readonly Brush NormalPrimary = Freeze(Color.FromRgb(0x2E, 0x34, 0x40));
+        private static readonly Brush NormalSecondary = Freeze(Color.FromRgb(0x6A, 0x70, 0x78));
+        private static readonly Brush SystemPrimary = Freeze(Color.FromRgb(0x9A, 0xA2, 0xAB));
+        private static readonly Brush SystemSecondary = Freeze(Color.FromRgb(0xAE, 0xB5, 0xBD));
+        private static readonly Brush SystemPillBackground = Freeze(Color.FromRgb(0xEE, 0xF0, 0xF2));
+        private static readonly Brush SystemPillForeground = Freeze(Color.FromRgb(0x8A, 0x91, 0x99));
 
         public AppRow(AppSnapshot app)
         {
@@ -23,7 +29,12 @@ namespace ALEFirewall.App
             AllBlock = app.AllBlock;
             AllPersistent = app.AllPersistent;
             Source = app.Source;
+            SourceDisplay = app.System ? app.Source + "（只读）" : app.Source;
             CanRename = app.CanRename;
+            CanRemove = app.CanRemove;
+            IsSystem = app.System;
+            FilterCount = app.Filters;
+            PersistentFilterCount = app.PersistentFilters;
 
             var named = !string.IsNullOrWhiteSpace(app.RuleName);
             DisplayName = named ? app.RuleName! : app.FileName;
@@ -35,8 +46,10 @@ namespace ALEFirewall.App
 
             var blocked = app.CoveredLayers >= total && app.AllBlock;
             StatusText = blocked ? "已阻断" : "部分覆盖";
-            StatusBackground = blocked ? BlockedBackground : PartialBackground;
-            StatusForeground = blocked ? BlockedForeground : PartialForeground;
+            PrimaryForeground = app.System ? SystemPrimary : NormalPrimary;
+            SecondaryForeground = app.System ? SystemSecondary : NormalSecondary;
+            StatusBackground = app.System ? SystemPillBackground : blocked ? BlockedBackground : PartialBackground;
+            StatusForeground = app.System ? SystemPillForeground : blocked ? BlockedForeground : PartialForeground;
 
             MissingVisibility = app.FileExists ? Visibility.Collapsed : Visibility.Visible;
         }
@@ -53,7 +66,11 @@ namespace ALEFirewall.App
                    && AllBlock == app.AllBlock
                    && AllPersistent == app.AllPersistent
                    && string.Equals(Source, app.Source, System.StringComparison.Ordinal)
-                   && CanRename == app.CanRename;
+                   && CanRename == app.CanRename
+                   && CanRemove == app.CanRemove
+                   && IsSystem == app.System
+                   && FilterCount == app.Filters
+                   && PersistentFilterCount == app.PersistentFilters;
         }
 
         public string FileName { get; }
@@ -66,13 +83,21 @@ namespace ALEFirewall.App
         public bool AllBlock { get; }
         public bool AllPersistent { get; }
         public string Source { get; }
+        public string SourceDisplay { get; }
         public bool CanRename { get; }
+        public bool CanRemove { get; }
+        public bool IsSystem { get; }
+        public int FilterCount { get; }
+        public int PersistentFilterCount { get; }
+        public bool HasRuleName => !string.IsNullOrWhiteSpace(RuleName);
         public string StatusText { get; }
         public string CoverageText { get; }
         public string PersistenceText { get; }
         public string NameHint => FileName;
         public Visibility NameHintVisibility { get; }
         public Visibility MissingVisibility { get; }
+        public Brush PrimaryForeground { get; }
+        public Brush SecondaryForeground { get; }
         public Brush StatusBackground { get; }
         public Brush StatusForeground { get; }
 

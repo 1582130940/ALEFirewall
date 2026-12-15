@@ -250,6 +250,10 @@ namespace ALEFirewall.Core.Broker
                         AllPersistent = app.AllPersistent,
                         Source = app.SourceText,
                         CanRename = app.CanRename,
+                        CanRemove = app.CanRemove,
+                        System = app.IsSystem,
+                        Filters = app.Filters.Count,
+                        PersistentFilters = app.Filters.Count(f => f.IsPersistent),
                     });
                 }
             }

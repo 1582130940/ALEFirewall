@@ -14,7 +14,7 @@
     cannot live there. The Product version string carries the full identity.
   -->
   <PropertyGroup>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
 
     <GitCommit Condition="'$(GitCommit)' == ''">000000000000</GitCommit>
 
